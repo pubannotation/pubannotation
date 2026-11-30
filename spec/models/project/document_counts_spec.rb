@@ -4,7 +4,10 @@ RSpec.describe Project do
   let(:project) { create(:project) }
   let(:doc) { create(:doc, sourcedb: 'Example') }
 
-  before { allow(Project).to receive(:admin_project).and_return(nil) }
+  before do
+    # Keep the reserved admin ID outside the range of generated project IDs.
+    stub_const('Pubann::Admin::ProjectId', -1)
+  end
 
   it 'increments counts on addition and decrements them on removal from the project' do
     project.add_doc!(doc)
