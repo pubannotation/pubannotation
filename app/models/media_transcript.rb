@@ -56,22 +56,11 @@ class MediaTranscript < ApplicationRecord
     new_segments.each { |segment| segment.media_transcript = self }
   end
 
-  # Segments that are actual speech, excluding Whisper's non-speech labels (e.g. "(music)").
-  # Kept rather than discarded in `segments`, since the raw transcript may still be useful.
-  def speech_segments
-    current_segments.select(&:speech?)
-  end
+  delegate :speech_segments, :speech_text, :speech_segment_spans, to: :speech_layout
 
   # Whether it has segments, which an image caption's doesn't.
   def segmented?
     current_segments.any?
-  end
-
-  # The speech segments' text, each separated from the next by its separator_after (a space, or a line
-  # break if it has one after it).
-  def speech_text
-    *leading, last = speech_segments
-    leading.map { |segment| segment.text + segment.separator_after }.join + last&.text.to_s
   end
 
   # `segment`'s text split at every boundary of the denotations, in every project, on it in the doc's body, as
@@ -94,22 +83,6 @@ class MediaTranscript < ApplicationRecord
     denotations_by_index = denotations_by_span_index(denotations, spans)
     speech_segments.each_with_index.to_h do |segment, index|
       [segment, SegmentPiece.from_segment(segment, spans[index][:begin], denotations_by_index.fetch(index, []))]
-    end
-  end
-
-  # Each speech segment's char offset ({begin:, end:}) into what #speech_text builds from them (one
-  # separating char, a space or a line break, between consecutive speech segments, regardless of
-  # non-speech segments between them in `segments`), in the same order as #speech_segments, paired with
-  # its start_ms.
-  def speech_segment_spans
-    char_position = 0
-
-    speech_segments.map do |segment|
-      char_begin = char_position
-      char_end = char_begin + segment.text.length
-      char_position = char_end + 1
-
-      { begin: char_begin, end: char_end, start_ms: segment.start_ms }
     end
   end
 
@@ -272,11 +245,10 @@ class MediaTranscript < ApplicationRecord
     doc.shift_denotations(position, text.length - old_length) if position
   end
 
-  # `segment`'s char offset ({begin:, end:}) into the doc's body, as #speech_segment_spans has it, or nil for one
-  # not in the body, i.e. not speech.
-  def body_span_of(segment)
-    index = speech_segments.index(segment)
-    speech_segment_spans[index] if index
+  delegate :body_span_of, :segment_block_spans, to: :speech_layout, private: true
+
+  def speech_layout
+    SpeechLayout.new(current_segments)
   end
 
   # The segments as they'll be once saved: without those marked for destruction.
@@ -325,11 +297,6 @@ class MediaTranscript < ApplicationRecord
     doc.project_docs.each do |project_doc|
       project_doc.refresh_blocks_of(SEGMENT_BLOCK_OBJ, spans)
     end
-  end
-
-  # The spans ([begin, end]) of the speech segments in the doc's body, for their AudioSegment blocks.
-  def segment_block_spans
-    speech_segment_spans.map { it.values_at(:begin, :end) }
   end
 
   def doc_has_matching_medium
