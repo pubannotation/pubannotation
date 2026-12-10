@@ -2,6 +2,7 @@ x-app: &app
   build: .
   environment:
     RAILS_ENV: development
+    PUBANNOTATION_PORT: ${PUBANNOTATION_PORT:-3000}
     PGHOST: db
     PGUSER: pubannotation
     PGPASSWORD: pubannotation
