@@ -7,7 +7,8 @@
 # terms compared to general-purpose embedding models.
 #
 # Configuration:
-#   PUBMEDBERT_EMBED_URL - URL to the embedding server (default: http://172.18.8.61:11435/api/embed)
+#   PUBMEDBERT_EMBED_URL - Base URL of the embedding server (default: http://localhost:11435).
+#   The service appends /api/embeddings for single requests and /api/embed for batches.
 #
 # Usage:
 #   embedding = EmbeddingService.generate("p53 tumor suppressor protein")
