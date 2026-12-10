@@ -25,7 +25,7 @@
   upload = StoreAnnotationsCollectionUploadJob.perform_later(project, 'test.jsonl', {mode: 'replace'})
 
   # Terminal 3: Watch logs
-  tail -f log/sidekiq.log | grep "BatchJobTracking\|Progress"
+  tail -F log/development.log | grep -F 'StoreAnnotationsCollectionUploadJob'
   ```
 
 - [ ] Inspect tracking records in the same Rails console while the upload is running.
@@ -130,10 +130,10 @@
 - [ ] Set up log monitoring
   ```bash
   # Watch for crashes
-  tail -f log/production.log | grep -i "crashed\|CRASHED"
+  tail -F log/production.log | grep -F 'crashed running jobs'
 
   # Or use log aggregator (Papertrail, Datadog, etc.)
-  # Add alert for: "Detected * potentially crashed jobs"
+  # Add alert for: "crashed running jobs"
   ```
 
 - [ ] Create monitoring dashboard (optional)
@@ -318,7 +318,7 @@ ActiveRecord::Base.connection.tables
 **Check:**
 1. Is Sidekiq running? `Sidekiq::ProcessSet.new.size`
 2. Are jobs being processed? Check Sidekiq web UI
-3. Check logs for errors: `tail -f log/sidekiq.log`
+3. Check logs for errors: `tail -F log/production.log`
 
 **Solution:** Ensure job is actually running, not queued
 
@@ -363,7 +363,7 @@ SELECT COUNT(*) FROM batch_job_trackings;
 If issues arise:
 - [Batch job tracking guide](BATCH_JOB_TRACKING.md)
 - [Batch tracking implementation](BATCH_TRACKING_IMPLEMENTATION.md)
-- Check logs: `tail -f log/production.log log/sidekiq.log`
+- Check logs: `tail -F log/production.log`
 
 ---
 

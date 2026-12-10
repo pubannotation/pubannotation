@@ -329,19 +329,27 @@ Deploy the updated `StoreAnnotationsCollectionUploadJob` and `ProcessAnnotations
 
 ### Step 3: Monitor
 
-Check logs for tracking creation and crash detection:
+The upload job writes batch enqueue, progress, and crash messages to the Rails
+log. Follow the log where the worker runs:
 
 ```bash
-tail -f log/sidekiq.log | grep "BatchJobTracking\|Tracking\|crashed"
+# Local development
+tail -F log/development.log | grep -F 'StoreAnnotationsCollectionUploadJob'
+
+# Docker Compose development
+docker compose exec worker tail -F log/development.log | grep -F 'StoreAnnotationsCollectionUploadJob'
+
+# Production
+tail -F log/production.log | grep -F 'StoreAnnotationsCollectionUploadJob'
 ```
 
 ### Step 4: Verify
 
-After the first background upload finishes, look for `Batch processing completed`
-in the Sidekiq worker logs. With Docker Compose, run the following command.
+After a background upload finishes, search the same Rails log for its completion
+summary. For example, in Docker Compose:
 
 ```bash
-docker compose logs worker | grep -F 'Batch processing completed'
+docker compose exec worker grep -F 'Batch processing completed' log/development.log
 ```
 
 The summary reports annotation object totals for batches in the `completed`,

@@ -155,7 +155,7 @@ project = Project.find(10)
 StoreAnnotationsCollectionUploadJob.perform_later(project, '/path/to/file.jsonl', {mode: 'replace'})
 
 # Watch logs
-tail -f log/sidekiq.log | grep "BatchJobTracking\|Progress\|crashed"
+tail -F log/development.log | grep -F 'StoreAnnotationsCollectionUploadJob'
 ```
 
 ### 3. Verify Tracking
