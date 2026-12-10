@@ -31,7 +31,7 @@ Then only used counts for 1,000 of them.
 ## Solution: 3-Tier Scaling Strategy
 
 Implemented scale-adaptive query optimization in **two methods**:
-- `Doc.bulk_update_docs_counts` (`app/models/doc.rb:909`)
+- `DocumentAnnotationCounter.bulk_update_docs_counts` (`app/models/document_annotation_counter.rb`)
 - `ProjectDoc.bulk_update_counts` (`app/models/project_doc.rb:181`)
 
 ### Tier 1: Small Batch (< 5,000 docs)
@@ -105,7 +105,7 @@ Called in `delete_annotations` (project.rb:1059) during the delete job, contribu
 All existing tests pass + new comprehensive scaling tests:
 
 ```bash
-bundle exec rspec spec/models/doc/bulk_update_docs_counts*.rb
+bundle exec rspec spec/models/document_annotation_counts/bulk_update_docs_counts*.rb
 # 12 examples, 0 failures
 
 bundle exec rspec spec/models/project_doc/bulk_update_counts*.rb
@@ -141,7 +141,7 @@ New tests verify:
 All existing call sites work unchanged (backward compatible).
 
 **Added**:
-- `spec/models/doc/bulk_update_docs_counts_scaling_spec.rb` - 5 scaling tests
+- `spec/models/document_annotation_counts/bulk_update_docs_counts_scaling_spec.rb` - 5 scaling tests
 - `spec/models/project_doc/bulk_update_counts_scaling_spec.rb` - 8 scaling tests
 
 ## Scalability Summary

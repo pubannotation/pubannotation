@@ -4,7 +4,7 @@
 
 Two critical methods that were performing full-table scans:
 
-1. **`Doc.bulk_update_docs_counts`** (app/models/doc.rb)
+1. **`DocumentAnnotationCounter.bulk_update_docs_counts`** (app/models/document_annotation_counter.rb)
 2. **`ProjectDoc.bulk_update_counts`** (app/models/project_doc.rb)
 
 ## The Problem
@@ -62,7 +62,7 @@ Plus implemented **3-tier scaling strategy**:
 ✅ **All 33 tests passing**
 
 ### Test Coverage:
-- 12 tests for `Doc.bulk_update_docs_counts`
+- 12 tests for `DocumentAnnotationCounter.bulk_update_docs_counts`
   - 7 existing functionality tests
   - 5 new scaling tests
 
@@ -91,36 +91,30 @@ Plus implemented **3-tier scaling strategy**:
    - Added scaling logic
 
 ### Added (3 files):
-1. **spec/models/doc/bulk_update_docs_counts_scaling_spec.rb** (5 tests)
+1. **spec/models/document_annotation_counts/bulk_update_docs_counts_scaling_spec.rb** (5 tests)
 2. **spec/models/project_doc/bulk_update_counts_scaling_spec.rb** (8 tests)
 3. [Detailed performance analysis](PERFORMANCE_IMPROVEMENT.md)
 
-## Backward Compatibility
+## Current API
 
-✅ **100% backward compatible**
-
-All existing call sites work without changes:
-- `Doc.bulk_update_docs_counts(doc_ids: [1,2,3])`
+- `DocumentAnnotationCounter.bulk_update_docs_counts([1, 2, 3])`
 - `ProjectDoc.bulk_update_counts(project_id: 10)`
 - `ProjectDoc.bulk_update_counts(project_id: 10, flagged_only: true)`
 
-The optimization is **transparent** to existing code.
+## Usage in Project
 
-## Impact on delete_all_docs_from_project_job
+`Project#delete_annotations` recalculates document-wide counts for affected documents.
 
-The job calls both optimized methods:
+```ruby
+DocumentAnnotationCounter.bulk_update_docs_counts(doc_ids) if doc_ids.any?
+```
 
-1. In `delete_annotations` (project.rb:1157):
-   ```ruby
-   Doc.bulk_update_docs_counts(doc_ids: doc_ids)
-   ```
+`Project#update_numbers_for_flagged_docs` recalculates counts for flagged
+project documents and updates their annotation timestamps.
 
-2. In `update_numbers_for_flagged_docs` (project.rb:1059):
-   ```ruby
-   ProjectDoc.bulk_update_counts(project_id: id, flagged_only: true)
-   ```
-
-Both now use filtered queries instead of full table scans.
+```ruby
+ProjectDoc.bulk_update_counts(project_id: id, flagged_only: true, update_timestamp: true)
+```
 
 ## Next Steps
 
