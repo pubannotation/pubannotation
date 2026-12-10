@@ -14,8 +14,10 @@ Annotation data on PubAnnotation are *shareable* and *comparable*, even if they 
 ## API
 
 ### POST /textae
-Sending a POST request to /textae with an annotation in the body returns a URL that generates HTML with the annotation opened in TextAE.     
-Specify JSON or SimpleInlineTextAnnotationFormat annotation to the body.
+Send an annotation in JSON or SimpleInlineTextAnnotationFormat in the request body.
+On success, the API returns HTTP `201 Created` with a JSON response containing
+`message` and `result_url`. Open `result_url` in a browser or send a GET request
+to it to load the HTML page with the annotation in TextAE.
 
 #### Request Examples
 Please specify the content-type according to the body.
