@@ -22,16 +22,18 @@
   # Terminal 2: Rails console
   rails console
   project = Project.first
-  StoreAnnotationsCollectionUploadJob.perform_later(project, 'test.jsonl', {mode: 'replace'})
+  upload = StoreAnnotationsCollectionUploadJob.perform_later(project, 'test.jsonl', {mode: 'replace'})
 
   # Terminal 3: Watch logs
   tail -f log/sidekiq.log | grep "BatchJobTracking\|Progress"
   ```
 
-- [ ] Verify tracking records created
-  ```bash
-  rails console
-  BatchJobTracking.last(5).each { |t| puts "#{t.status}: #{t.doc_summary}" }
+- [ ] Inspect tracking records in the same Rails console while the upload is running.
+  Successful completion removes the records for that upload.
+
+  ```ruby
+  parent = Job.find_by!(active_job_id: upload.job_id)
+  BatchJobTracking.for_parent(parent.id).each { |t| puts "#{t.status}: #{t.doc_summary}" }
   ```
 
 ## Deployment Steps

@@ -50,7 +50,8 @@ end
 # In StoreAnnotationsCollectionUploadJob::BatchState#flush_batch
 tracking = BatchJobTracking.create!(
   parent_job_id: @job_id,
-  doc_identifiers: extract_doc_identifiers(@annotations),
+  doc_identifiers: extract_doc_identifiers(@annotation_transaction),
+  annotation_objects_count: @annotation_transaction.size,
   item_count: @current_batch_size,
   status: 'pending'
 )
@@ -61,7 +62,7 @@ tracking = BatchJobTracking.create!(
 ```ruby
 child_job = ProcessAnnotationsBatchJob.perform_later(
   @project,
-  @annotations,
+  @annotation_transaction,
   @options,
   @job_id,
   tracking.id  # Pass tracking ID
@@ -72,55 +73,23 @@ tracking.update!(child_job_id: child_job.job_id)
 
 ### 3. Child Job Updates Tracking
 
-```ruby
-# In ProcessAnnotationsBatchJob#perform
-def perform(project, annotations, options, parent_job_id, tracking_id)
-  @tracking = BatchJobTracking.find(tracking_id)
-  @tracking.mark_running!  # pending → running
-
-  # Process annotations...
-
-  @tracking.mark_completed!  # running → completed
-rescue => e
-  @tracking.mark_failed!(e)  # running → failed
-  raise
-end
-```
+With a tracking ID, the child looks up the record. It returns immediately if the
+record is missing or its status has already changed from `pending`. Otherwise it
+marks the record `running` before processing. Immediate execution can proceed
+without a tracking ID.
 
 ### 4. Parent Monitors Progress
 
-```ruby
-# In StoreAnnotationsCollectionUploadJob#wait_for_batch_jobs_completion
-loop do
-  # Single efficient query with aggregation
-  stats = BatchJobTracking.stats_for_parent(@job.id)
-  # => { 'pending' => 100, 'running' => 50, 'completed' => 200, 'failed' => 5 }
-
-  completed = stats['completed'] + stats['failed'] + stats['crashed']
-  total = stats.values.sum
-
-  # Parent controls progress counter
-  @job.update!(num_dones: completed, num_items: total)
-
-  break if completed >= total
-  sleep(0.5)
-end
-```
+The parent sets `num_items` when it counts the input. While waiting for children,
+it polls every two seconds. It sums `annotation_objects_count` across completed,
+failed, and crashed batches, then adds items rejected before batching. When the
+result is positive, it writes that value to `num_dones` and refreshes `updated_at`.
 
 ### 5. Crash Detection
 
-```ruby
-# Every 2 minutes, detect stale jobs
-def detect_and_mark_crashed_jobs
-  BatchJobTracking
-    .for_parent(@job.id)
-    .possibly_crashed(10.minutes)  # Running but not updated in 10 min
-    .find_each do |tracking|
-      tracking.mark_crashed!
-      log_crashed_batch(tracking)
-    end
-end
-```
+During the completion wait, the parent checks for stale batches every two minutes.
+It marks running batches with no update for more than ten minutes as `crashed`
+and pending batches created more than five minutes ago as `failed`.
 
 ## Key Benefits
 
@@ -223,9 +192,9 @@ tracking.doc_summary(limit)  # "PMC:123, PMC:456... (10 more)"
 stats = BatchJobTracking.stats_for_parent(job_id)
 # => { 'pending' => 100, 'running' => 50, 'completed' => 200 }
 
-completed = stats['completed'] + stats['failed'] + stats['crashed']
+completed = %w[completed failed crashed].sum { |status| stats.fetch(status, 0) }
 total = stats.values.sum
-progress_percent = (completed.to_f / total * 100).round(1)
+progress_percent = (completed.to_f / total * 100).round(1) if total.positive?
 ```
 
 ## Maintenance

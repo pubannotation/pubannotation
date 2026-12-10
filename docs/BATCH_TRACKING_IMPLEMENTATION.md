@@ -47,73 +47,7 @@ A complete database-backed tracking system that allows the parent job (`StoreAnn
 
 ## How It Works
 
-### 1. Tracking Creation (Parent Job)
-
-```ruby
-# Parent creates tracking BEFORE enqueuing child
-tracking = BatchJobTracking.create!(
-  parent_job_id: @job_id,
-  doc_identifiers: [{sourcedb: 'PMC', sourceid: '123'}, ...],
-  item_count: 500,
-  status: 'pending'
-)
-
-child_job = ProcessAnnotationsBatchJob.perform_later(
-  @project, @annotations, @options, @job_id, tracking.id
-)
-
-tracking.update!(child_job_id: child_job.job_id)
-```
-
-### 2. Status Updates (Child Job)
-
-```ruby
-# Child updates status throughout lifecycle
-def perform(project, annotations, options, parent_job_id, tracking_id)
-  @tracking = BatchJobTracking.find(tracking_id)
-  @tracking.mark_running!  # pending → running
-
-  # Process annotations...
-
-  @tracking.mark_completed!  # running → completed
-rescue => e
-  @tracking.mark_failed!(e)  # running → failed
-  raise
-end
-```
-
-### 3. Progress Monitoring (Parent Job)
-
-```ruby
-loop do
-  # Single efficient query
-  stats = BatchJobTracking.stats_for_parent(@job.id)
-  # => { 'pending' => 100, 'running' => 50, 'completed' => 200, 'failed' => 5 }
-
-  completed = stats['completed'] + stats['failed'] + stats['crashed']
-  total = stats.values.sum
-
-  @job.update!(num_dones: completed, num_items: total)
-
-  break if completed >= total
-  sleep(0.5)
-end
-```
-
-### 4. Crash Detection (Parent Job)
-
-```ruby
-# Every 2 minutes
-def detect_and_mark_crashed_jobs
-  BatchJobTracking
-    .for_parent(@job.id)
-    .possibly_crashed(10.minutes)  # Running but not updated in 10 min
-    .find_each do |tracking|
-      tracking.mark_crashed!
-      log_crashed_batch(tracking)
-    end
-end
-```
+See the [batch job lifecycle](BATCH_JOB_TRACKING.md#job-lifecycle) for tracking creation, child execution, progress accounting, and stale batch detection.
 
 ## Key Benefits
 
