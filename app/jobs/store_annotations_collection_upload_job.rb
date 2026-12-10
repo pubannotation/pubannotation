@@ -207,7 +207,6 @@ class StoreAnnotationsCollectionUploadJob < ApplicationJob
           tracking.id  # Pass tracking ID to child
         )
 
-        # Update tracking record with Sidekiq job ID
         tracking.update!(child_job_id: child_job.job_id)
 
         Rails.logger.info "[#{self.class.name}] Enqueued batch (tracking_id: #{tracking.id}, " \

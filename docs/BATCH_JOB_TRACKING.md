@@ -30,11 +30,13 @@ Parent Job
 
 ```ruby
 create_table :batch_job_trackings do |t|
-  t.bigint :parent_job_id, null: false
-  t.string :child_job_id              # Sidekiq job ID
-  t.string :status                     # pending, running, completed, failed, crashed
-  t.json :doc_identifiers              # Which docs this batch processes
-  t.integer :item_count                # Number of annotations in batch
+  t.bigint :parent_job_id, null: false # Parent Job record ID
+  t.string :child_job_id               # Child's Active Job job_id
+  t.string :status, default: 'pending', null: false
+  t.json :doc_identifiers, default: [], null: false
+  t.integer :annotation_objects_count  # Input annotation objects in the batch
+  t.integer :item_count, default: 0, null: false # Annotation items across those objects
+  t.bigint :memory_estimation
   t.text :error_message                # Error details if failed
   t.datetime :started_at
   t.datetime :completed_at

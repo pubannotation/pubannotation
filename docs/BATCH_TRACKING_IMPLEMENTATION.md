@@ -113,9 +113,11 @@ BatchJobTracking.where(status: 'failed')
 CREATE TABLE batch_job_trackings (
   id BIGSERIAL PRIMARY KEY,
   parent_job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
-  child_job_id VARCHAR,
+  child_job_id VARCHAR, -- Active Job job_id assigned to the child
   status VARCHAR NOT NULL DEFAULT 'pending',
   doc_identifiers JSON NOT NULL DEFAULT '[]',
+  annotation_objects_count INTEGER,
+  memory_estimation BIGINT,
   item_count INTEGER NOT NULL DEFAULT 0,
   error_message TEXT,
   started_at TIMESTAMP,
@@ -125,6 +127,7 @@ CREATE TABLE batch_job_trackings (
 );
 
 CREATE INDEX index_batch_tracking_on_parent_job ON batch_job_trackings(parent_job_id);
+CREATE INDEX index_batch_tracking_on_created_at ON batch_job_trackings(created_at);
 CREATE INDEX index_batch_tracking_on_child_job ON batch_job_trackings(child_job_id);
 CREATE INDEX index_batch_tracking_on_parent_and_status ON batch_job_trackings(parent_job_id, status);
 ```
