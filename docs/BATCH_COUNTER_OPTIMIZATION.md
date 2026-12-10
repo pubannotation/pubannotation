@@ -53,8 +53,12 @@ docs_net_deltas = doc_deltas.transform_values do |v|
 end
 
 ActiveRecord::Base.transaction do
-  ProjectDoc.bulk_increment_counts_for_batch(project_id, project_docs_deltas, mode)
-  Doc.bulk_increment_counts_for_batch(docs_net_deltas)
+  ProjectDoc.bulk_increment_counts_for_batch(
+    project_id: project.id,
+    doc_deltas: project_docs_deltas,
+    mode: options[:mode]
+  )
+  DocumentAnnotationCountUpdater.bulk_increment_counts_for_batch(docs_net_deltas)
   # Skip project-level updates - done at end via update_annotation_stats_from_database
 end
 ```
@@ -79,8 +83,12 @@ end
 
 ActiveRecord::Base.transaction do
   # Incremental updates for docs and project_docs
-  ProjectDoc.bulk_increment_counts_for_batch(project_id, project_docs_deltas, mode)
-  Doc.bulk_increment_counts_for_batch(docs_net_deltas)
+  ProjectDoc.bulk_increment_counts_for_batch(
+    project_id: project.id,
+    doc_deltas: project_docs_deltas,
+    mode: options[:mode]
+  )
+  DocumentAnnotationCountUpdater.bulk_increment_counts_for_batch(docs_net_deltas)
   # Project counts updated at end
 end
 ```
@@ -120,9 +128,9 @@ def self.bulk_increment_counts_for_batch(project_id:, doc_deltas:, mode:)
 end
 ```
 
-**Doc.bulk_increment_counts_for_batch**
+**DocumentAnnotationCountUpdater.bulk_increment_counts_for_batch**
 ```ruby
-def self.bulk_increment_counts_for_batch(doc_deltas:)
+def self.bulk_increment_counts_for_batch(doc_deltas)
   # Semantics: ALWAYS INCREMENT by net delta (new - old)
   # In 'replace' mode: delta may be positive (more new) or negative (fewer new)
   # In 'add' mode: delta is always positive (old = 0)
@@ -248,7 +256,7 @@ Following Single Responsibility Principle:
 
 - **ProcessAnnotationsBatchJob**: Orchestrates the update strategy
 - **ProjectDoc**: Handles project_docs table updates
-- **Doc**: Handles docs table updates
+- **DocumentAnnotationCountUpdater**: Handles docs table updates
 - **Project**: Provides bulk update at end via `update_annotation_stats_from_database`
 
 Each component handles its own concerns for better maintainability.
@@ -293,7 +301,7 @@ All 23 tests passing:
    - In `perform` method:
      - Extract new_counts for project_docs
      - Calculate net deltas (new - old) for docs
-     - Direct calls to `ProjectDoc.bulk_increment_counts_for_batch` and `Doc.bulk_increment_counts_for_batch`
+     - Direct calls to `ProjectDoc.bulk_increment_counts_for_batch` and `DocumentAnnotationCountUpdater.bulk_increment_counts_for_batch`
    - Job orchestrates the hybrid strategy (incremental for docs/project_docs, bulk for projects at end)
 
 2. **app/models/project.rb**
@@ -305,7 +313,7 @@ All 23 tests passing:
    - Receives new_counts (just the new annotations)
    - Handles per-project counts with correct SET (replace) / INCREMENT (add) semantics
 
-4. **app/models/doc.rb**
+4. **app/models/document_annotation_count_updater.rb**
    - Added `bulk_increment_counts_for_batch` class method
    - Receives net_deltas (new_counts - old_counts)
    - Handles cross-project aggregates (always INCREMENT by net delta)

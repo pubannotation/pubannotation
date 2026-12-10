@@ -38,8 +38,8 @@ Plus implemented **3-tier scaling strategy**:
 | Doc Count | Strategy | Implementation |
 |-----------|----------|----------------|
 | < 5K | Direct IN clause | Single query |
-| 5K - 100K | Batched IN clause | Multiple 5K chunks |
-| > 100K | Temp table | PostgreSQL temp table |
+| 5,000–99,999 | Batched IN clause | Multiple 5K chunks |
+| ≥ 100,000 | Temp table | PostgreSQL temp table |
 
 ## Performance Improvements
 
