@@ -8,7 +8,7 @@ Run the commands below from the repository root unless otherwise noted.
 
 Please use it with
 * Ruby 4.0.10,
-* PostgreSQL 9.0 or above,
+* PostgreSQL 15 or later,
 * Elasticsearch 9.x,
 * [redis](https://redis.io/)
 * [Ollama](https://ollama.com/) (for media caption generation)

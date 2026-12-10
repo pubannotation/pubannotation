@@ -8,7 +8,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:12
+        image: postgres:15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -63,12 +63,6 @@ jobs:
             echo "Waiting for PostgreSQL to be ready..."
             sleep 5
           done
-
-      # The gen_random_uuid() function used on AnnotationReception is included in the "pgcrypto" extension of PostgreSQL.
-      # Install PostgreSQL pgcrypto extension to use gen_random_uuid() function.
-      - name: Create pgcrypto extension
-        run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -d test_database -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
 
       - name: Wait for Elasticsearch to become available
         run: |
