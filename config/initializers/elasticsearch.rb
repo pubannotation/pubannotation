@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Elasticsearch 8.x Client Configuration
+# Elasticsearch 9.x Client Configuration
 #
 # Environment Variables:
 #   ELASTICSEARCH_URL - Elasticsearch server URL (default: http://localhost:9200)

@@ -9,7 +9,7 @@ Run the commands below from the repository root unless otherwise noted.
 Please use it with
 * Ruby 4.0.10,
 * PostgreSQL 9.0 or above,
-* Elasticsearch 8.x,
+* Elasticsearch 9.x,
 * [redis](https://redis.io/)
 * [Ollama](https://ollama.com/) (for media caption generation)
 * [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (for audio transcription)
