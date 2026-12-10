@@ -57,6 +57,13 @@ Note: the Homebrew build has no `whisper-server` binary, so transcription runs v
 $ whisper-cli -m ~/models/ggml-base.en.bin -f path/to/audio.wav
 ```
 
+For local development, set `WHISPER_MODEL_PATH` in the repository's `.env`
+file so Rails and Sidekiq can use the downloaded model.
+
+```dotenv
+WHISPER_MODEL_PATH=~/models/ggml-base.en.bin
+```
+
 ### ffmpeg setup (for detecting silent audio and extracting audio from video before transcription)
 
 Install ffmpeg:

@@ -24,6 +24,34 @@ ELASTICSEARCH_URL=http://localhost:9200
 
 `ELASTICSEARCH_API_KEY` can also be set when the Elasticsearch cluster requires API key authentication.
 
+### Image caption generation
+
+To enable image caption generation, run Ollama and pull the models you want
+to offer. Set `OLLAMA_CAPTION_MODELS` in both the Rails and Sidekiq environments
+to a comma-separated list of installed models. The first model is the default.
+
+Set `OLLAMA_HOST` to the hostname of the Ollama server if it runs on a
+separate host. The application connects to port 11434 and defaults to
+`localhost`.
+
+```dotenv
+OLLAMA_CAPTION_MODELS=moondream
+OLLAMA_HOST=localhost
+```
+
+### Audio transcription
+
+To enable audio transcription, install whisper.cpp and ffmpeg and download a
+Whisper model. Set `WHISPER_MODEL_PATH` in the Rails and Sidekiq environments
+to the path of the model file. The file must be readable by both processes.
+
+```sh
+WHISPER_MODEL_PATH=/path/to/models/ggml-base.bin
+```
+
+If `whisper-cli` is outside the Sidekiq worker's `PATH`, set
+`WHISPER_CLI_PATH` to the executable's absolute path.
+
 ## Authentication and reCAPTCHA
 
 ### Google authentication procedure
