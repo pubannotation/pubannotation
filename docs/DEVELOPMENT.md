@@ -164,11 +164,22 @@ container, `localhost` refers to that container, not the host machine.
 
 ### Local Setup and Start
 
-1. git clone https://github.com/pubannotation/pubannotation.git
-2. cd pubannotation
-3. bin/setup
+Start PostgreSQL, Redis, and Elasticsearch locally, then run:
+
+```sh
+git clone https://github.com/pubannotation/pubannotation.git
+cd pubannotation
+bin/setup
+ruby bin/docker-setup
+bin/rails elasticsearch:status
+```
 
 `bin/setup` installs dependencies, prepares the database, and clears logs and temporary files.
+`ruby bin/docker-setup` runs the same setup script Compose uses, directly against
+your local services. It creates the first search index and sets the
+`pubannotation_docs` alias when no index is active, then schedules any queued
+indexing work. On a fresh installation, the status output should show
+`Current Index: pubannotation_docs_v1 (version 1)`.
 
 Start Rails and Sidekiq in separate terminals:
 
