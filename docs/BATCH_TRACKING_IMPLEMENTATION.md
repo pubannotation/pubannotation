@@ -25,7 +25,7 @@ A complete database-backed tracking system that allows the parent job (`StoreAnn
    - spec/jobs/store_annotations_collection_upload_job_tracking_spec.rb (integration tests)
 
 4. **Documentation**
-   - docs/BATCH_JOB_TRACKING.md (comprehensive guide)
+   - [Batch job tracking guide](BATCH_JOB_TRACKING.md)
    - BATCH_TRACKING_IMPLEMENTATION.md (this file)
 
 ### Files Modified
@@ -369,7 +369,7 @@ sourceid = crashed.doc_identifiers.first['sourceid']
   - A: Comment out `cleanup_tracking_records` in parent job for historical analysis
 
 - **Q: Can I retry failed batches?**
-  - A: Yes, see docs/BATCH_JOB_TRACKING.md "Future Enhancements" section
+  - A: Yes, see [Future Enhancements](BATCH_JOB_TRACKING.md#future-enhancements).
 
 - **Q: How do I find which annotation in a batch caused the crash?**
   - A: The tracking shows which docs were in the batch. Manually inspect those docs in your JSONL file, or implement batch splitting (binary search to find exact annotation)

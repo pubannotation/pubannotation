@@ -359,8 +359,8 @@ SELECT COUNT(*) FROM batch_job_trackings;
 ## Contact
 
 If issues arise:
-- Check documentation: `docs/BATCH_JOB_TRACKING.md`
-- Review implementation: `BATCH_TRACKING_IMPLEMENTATION.md`
+- [Batch job tracking guide](BATCH_JOB_TRACKING.md)
+- [Batch tracking implementation](BATCH_TRACKING_IMPLEMENTATION.md)
 - Check logs: `tail -f log/production.log log/sidekiq.log`
 
 ---

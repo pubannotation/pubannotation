@@ -93,7 +93,7 @@ Plus implemented **3-tier scaling strategy**:
 ### Added (3 files):
 1. **spec/models/doc/bulk_update_docs_counts_scaling_spec.rb** (5 tests)
 2. **spec/models/project_doc/bulk_update_counts_scaling_spec.rb** (8 tests)
-3. **PERFORMANCE_IMPROVEMENT.md** (detailed analysis)
+3. [Detailed performance analysis](PERFORMANCE_IMPROVEMENT.md)
 
 ## Backward Compatibility
 
