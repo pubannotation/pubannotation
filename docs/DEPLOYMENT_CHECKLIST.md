@@ -22,7 +22,10 @@
   # Terminal 2: Rails console
   rails console
   project = Project.first
-  upload = StoreAnnotationsCollectionUploadJob.perform_later(project, 'test.jsonl', {mode: 'replace'})
+  FileUtils.mkdir_p(Rails.root.join('tmp/uploads'))
+  upload_path = Rails.root.join("tmp/uploads/test-#{SecureRandom.hex(8)}.jsonl").to_s
+  FileUtils.cp('test.jsonl', upload_path)
+  upload = StoreAnnotationsCollectionUploadJob.perform_later(project, upload_path, {mode: 'replace'})
 
   # Terminal 3: Watch logs
   tail -F log/development.log | grep -F 'StoreAnnotationsCollectionUploadJob'
@@ -30,6 +33,7 @@
 
 - [ ] Inspect tracking records in the same Rails console while the upload is running.
   Successful completion removes the records for that upload.
+  The worker deletes the copy passed to the job when the job exits.
 
   ```ruby
   parent = Job.find_by!(active_job_id: upload.job_id)
@@ -112,13 +116,10 @@
 - [ ] Test with small upload
   - Upload a small annotation file (<10 docs) via UI
   - Monitor progress in UI
-  - Check tracking in console:
-    ```bash
-    rails console
-    job = Job.last
-    BatchJobTracking.where(parent_job_id: job.id).group(:status).count
-    # => {"completed"=>2, "pending"=>0, "running"=>0}
-    ```
+  - Confirm the upload finishes in the UI. For a console check, use the
+    pre-deployment example to look up the parent by `upload.job_id`.
+    While the job runs, `BatchJobTracking.for_parent(parent.id).group(:status).count`
+    includes only statuses with records. After successful completion, it returns `{}`.
 
 - [ ] Test with larger upload
   - Upload larger file (100+ docs)
@@ -136,13 +137,19 @@
   # Add alert for: "crashed running jobs"
   ```
 
-- [ ] Create monitoring dashboard (optional)
+- [ ] Inspect recent tracking records (optional)
+
+  This example counts records still present that were created in the last
+  24 hours. Finished uploads can have their tracking records deleted by the
+  parent job. Use the `Batch processing completed:` log entries for batch
+  processing summaries.
+
   ```ruby
   # Add to admin panel or create rake task
   namespace :batch_tracking do
-    desc "Show batch job health stats"
+    desc "Show recent batch tracking records"
     task health: :environment do
-      puts "\nBatch Job Tracking Health (Last 24h)\n"
+      puts "\nRemaining Batch Tracking Records (Created in Last 24h)\n"
       puts "=" * 60
 
       last_day = 24.hours.ago
@@ -154,8 +161,8 @@
         crashed: BatchJobTracking.crashed.where('created_at > ?', last_day).count
       }
 
-      puts "Total batches: #{stats[:total]}"
-      puts "Completed: #{stats[:completed]} (#{(stats[:completed].to_f/stats[:total]*100).round(1)}%)"
+      puts "Total records: #{stats[:total]}"
+      puts "Completed: #{stats[:completed]}"
       puts "Failed: #{stats[:failed]}"
       puts "Crashed: #{stats[:crashed]}"
 
