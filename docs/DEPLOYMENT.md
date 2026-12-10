@@ -18,9 +18,14 @@ GOOGLE_CLIENT_ID=[Generated Google OAuth client id]
 GOOGLE_CLIENT_SECRET=[Generated Google OAuth client secret]
 RECAPTCHA_SITE_KEY=[Generated reCAPTCHA site key]
 RECAPTCHA_SECRET_KEY=[Generated reCAPTCHA secret key]
-REDIS_URL=redis://localhost:6379/0
-ELASTICSEARCH_URL=http://localhost:9200
 ```
+
+Sidekiq defaults to `redis://localhost:6379/0`, and Action Cable defaults to
+`redis://localhost:6379/1`. Set `REDIS_URL` to override the connection URL
+for both.
+
+Elasticsearch defaults to `http://localhost:9200`. Set `ELASTICSEARCH_URL`
+if your cluster uses a different address.
 
 `ELASTICSEARCH_API_KEY` can also be set when the Elasticsearch cluster requires API key authentication.
 
