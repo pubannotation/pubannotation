@@ -296,9 +296,15 @@ puts "Average batch time: #{avg_duration.round(2)} seconds"
 ```ruby
 # In StoreAnnotationsCollectionUploadJob
 MAX_BATCH_SIZE = 500                  # Items per batch
-MAX_CONCURRENT_JOBS = 20              # Max child jobs running at once
+MAX_QUEUE_SIZE = 100                 # Pause enqueueing at this many queued jobs
 CRASH_DETECTION_TIMEOUT = 10.minutes  # Mark as crashed after this timeout
 ```
+
+Before enqueueing a child batch, the parent job checks the shared `general`
+queue and waits while it contains 100 or more jobs. Sidekiq's `:concurrency`
+sets the number of jobs each worker process can run at once across its queues.
+The defaults in `config/sidekiq.yml` are 8 in development, 12 in production,
+and 2 in test.
 
 ## Troubleshooting
 
