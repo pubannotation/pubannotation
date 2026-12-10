@@ -368,19 +368,19 @@ tail -f log/sidekiq.log | grep "BatchJobTracking\|Tracking\|crashed"
 
 ### Step 4: Verify
 
-After first upload completes, check tracking table:
+After the first background upload finishes, look for `Batch processing completed`
+in the Sidekiq worker logs. With Docker Compose, run the following command.
 
-```sql
-SELECT
-  status,
-  COUNT(*) as count,
-  SUM(item_count) as total_items
-FROM batch_job_trackings
-WHERE parent_job_id = <your_job_id>
-GROUP BY status;
+```bash
+docker compose logs worker | grep -F 'Batch processing completed'
 ```
 
-Should see all batches in 'completed' status (or 'failed'/'crashed' with explanations).
+The summary reports annotation object totals for batches in the `completed`,
+`failed`, and `crashed` states. Use the upload job's messages to investigate
+failures or crashes. The parent job deletes its tracking records after writing
+the summary, so a query of `batch_job_trackings` for that job will return no rows
+after cleanup. Query the table while the upload is running to inspect individual
+batch states.
 
 ## Performance Impact
 
